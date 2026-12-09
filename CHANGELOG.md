@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.1 (2026-12-09)
+
+### Added
+
+- **Auctioneer Suite skin** (`skins/AuctioneerSuite.lua`): a fixed replacement for ElvUI_AddOnSkins' own Auctioneer skin. With Auc-Advanced 5.9, AddOnSkins' skin errors during scans (`auctioneerSuite.lua:599: attempt to call method 'SetTemplate' (a nil value)`) because `AucAdvanced.API.ProgressBars` now takes a name string instead of the bar frame. The new skin styles the real bars (`AucAdvanced.API.GenericProgressBar1..N`) once each, with a fallback for 5.8.x.
+- **"Auctioneer (fix)" checkbox** (option `AuctioneerFix`). It can only be toggled while AddOnSkins' AuctioneerSuite skin is on; turning it off falls back to AddOnSkins' original skin.
+- **Auctioneer post prompt styling**: solid backdrop, cropped and bordered item icon, ElvUI-styled Yes/No buttons. Coin icons in the price line are replaced by coloured money text (e.g. `1g 44s 49c`), which avoids edge artifacts at fractional UI scales.
+- **Override note** in the options: when a custom skin is replacing one of AddOnSkins' own skins, a note under the checkboxes says so.
+- `core.lua`: `CustomSkins:SetOverrideActive(key, label, replaces)` and the `SKIN_LABELS`, `SKIN_REQUIRES` and `SKIN_DESCS` tables, for custom labels, dependencies and tooltips per checkbox.
+
+## 1.0
+
+- First release: skins for MarketWatcher, DressMe, EnhancedStackSplit and RaidBuffStatus.
