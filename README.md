@@ -2,7 +2,7 @@
 
 Extra addon skins for [ElvUI_AddOnSkins](https://github.com/ElvUI-WotLK/ElvUI_AddOnSkins) (WotLK 3.3.5), shipped as a separate addon so the original AddOnSkins code never has to be edited.
 
-**Version:** 1
+**Version:** 1.1 · [Changelog](CHANGELOG.md)
 
 ## Included skins
 
@@ -12,6 +12,7 @@ Extra addon skins for [ElvUI_AddOnSkins](https://github.com/ElvUI-WotLK/ElvUI_Ad
 | [DressMe](https://github.com/GetLocalPlayer/DressMe) | Main window, dressing room, slots, tabs, dropdowns, preview tiles, lists | <a href="screenshots/dressme.png"><img src="screenshots/dressme.png" width="200"></a> |
 | [EnhancedStackSplit](https://www.curseforge.com/wow/addons/enhanced-stack-split/files/422345) | Stack split frame, always using the expanded (XL) layout | <a href="screenshots/ess.png"><img src="screenshots/ess.png" width="200"></a> |
 | [RaidBuffStatus](https://www.curseforge.com/wow/addons/raidbuffstatus/files/457723) | Dashboard, talents window, options window, plus Scale / Opacity sliders | <a href="screenshots/rbs.png"><img src="screenshots/rbs.png" width="200"></a> |
+| Auctioneer Suite (Auc-Advanced 5.8 / 5.9) | Fixed replacement for ElvUI_AddOnSkins' own Auctioneer skin: everything that skin covers, with the scan progress bars working on 5.9, plus the post confirmation prompt (item icon, Yes/No buttons, coin amounts shown as text) | |
 
 <a href="screenshots/screenshot.png"><img src="screenshots/screenshot.png" width="420"></a>
 
@@ -42,6 +43,16 @@ Interface\AddOns\ElvUI_CustomSkins\skins\*.lua
 ## Usage
 
 Open ElvUI and go to **AddOn Skins > Skins**. A **ElvUI_CustomSkins** section lists one checkbox per custom skin. Changing a checkbox shows a reload prompt; the new setting applies after the UI reloads.
+
+**Auctioneer (fix)** works differently from the other checkboxes: it replaces ElvUI_AddOnSkins' own Auctioneer skin instead of adding a new one, so it can only be toggled while AddOnSkins' **AuctioneerSuite** checkbox is on.
+
+| AuctioneerSuite | Auctioneer (fix) | Result |
+| --- | --- | --- |
+| off | (greyed out) | Auctioneer is not skinned |
+| on | on | ElvUI_CustomSkins' fixed skin |
+| on | off | ElvUI_AddOnSkins' original skin |
+
+While a replacement like this is active, a note under the checkboxes says which AddOnSkins skin it replaces.
 
 Settings are stored alongside AddOnSkins' own toggles in `E.private.addOnSkins`. A skin is enabled unless its value is explicitly `false`.
 
@@ -136,9 +147,11 @@ Skins should run after ElvUI has initialised (`PLAYER_LOGIN` or later), because 
 - **Addon loads but no skin applies:** restart the client fully (see the note above), then check that the files exist in `skins\`.
 - **Check that it loaded:** `/run print(IsAddOnLoaded("ElvUI_CustomSkins"), ElvUI[1].CustomSkins ~= nil)` should print `1 true`.
 - **Check individual skins:** `/run print(DressMe_SkinLoaded, EnhancedStackSplit_SkinLoaded, RaidBuffStatus_SkinLoaded)` should print `true true true` when the skin files are loaded.
+- **Check the Auctioneer fix:** `/run local E=ElvUI[1] local d=E.private.addOnSkins print("file:",E.CustomSkins and E.CustomSkins.auctioneerFixHooked,"suite:",d.AuctioneerSuite,"fix:",d.AuctioneerFix)` prints whether the skin file replaced AddOnSkins' callback and the state of both toggles.
 - **Lua errors:** enable them with `/console scriptErrors 1` and include the error text when reporting an issue.
 
 ## Notes
 
 - The checkboxes are always listed, whether or not the target addon is installed.
+- The Auctioneer fix only replaces AddOnSkins' main Auc-Advanced skin. Its separate Auc-Filter-Basic and Auc-Stat-Histogram skins are unchanged.
 - EnhancedStackSplit's skin removes the XL toggle button and keeps the expanded layout on.

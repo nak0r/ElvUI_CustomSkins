@@ -2,6 +2,7 @@ local E, L, V, P, G = unpack(ElvUI)
 
 local CustomSkins = E:NewModule("ElvUI_CustomSkins", "AceEvent-3.0")
 CustomSkins.skins = CustomSkins.skins or {}
+CustomSkins.activeOverrides = CustomSkins.activeOverrides or {}
 E.CustomSkins = CustomSkins
 
 local CUSTOM_SKIN_NAMES = {
@@ -10,6 +11,23 @@ local CUSTOM_SKIN_NAMES = {
 	"DressMe",
 	"EnhancedStackSplit",
 	"RaidBuffStatus",
+	"AuctioneerFix",
+}
+
+-- Checkbox labels that differ from the option key
+local SKIN_LABELS = {
+	AuctioneerFix = "Auctioneer (fix)",
+}
+
+-- Custom skins that can only be toggled while one of ElvUI_AddOnSkins' own skins is on.
+-- key = custom skin option, value = AddOnSkins option it depends on
+local SKIN_REQUIRES = {
+	AuctioneerFix = "AuctioneerSuite",
+}
+
+-- Extra tooltip text per custom skin
+local SKIN_DESCS = {
+	AuctioneerFix = "Replaces ElvUI_AddOnSkins' Auctioneer skin with a fixed version (no SetTemplate errors during scans). Only available while AddOnSkins' AuctioneerSuite skin is on.",
 }
 
 local function GetSkinsDB()
@@ -54,6 +72,14 @@ function CustomSkins:AddSkin(addonName, skinFunc, ...)
 	end
 end
 
+-- Called by a skin file when it has replaced one of ElvUI_AddOnSkins' own skins and that replacement
+-- has actually been applied this session. 'key' is the custom skin's option name (e.g. "AuctioneerFix"),
+-- 'label' is the name shown in the note, 'replaces' the AddOnSkins option it stands in for.
+function CustomSkins:SetOverrideActive(key, label, replaces)
+	if type(key) ~= "string" then return end
+	self.activeOverrides[key] = { label = label or key, replaces = replaces }
+end
+
 local function InjectCheckboxes()
 	local optGroup = E.Options and E.Options.args and E.Options.args.addOnSkins
 	local skinsGroup = optGroup and optGroup.args and optGroup.args.skins
@@ -81,9 +107,15 @@ local function InjectCheckboxes()
 	for i, name in ipairs(sortedNames) do
 		targetArgs[name] = {
 			type = "toggle",
-			name = name,
-			desc = "Toggle " .. name .. " skin (ElvUI_CustomSkins).",
+			name = SKIN_LABELS[name] or name,
+			desc = SKIN_DESCS[name] or ("Toggle " .. name .. " skin (ElvUI_CustomSkins)."),
 			order = baseOrder + i,
+			disabled = function()
+				local required = SKIN_REQUIRES[name]
+				if not required then return false end
+				local db = GetSkinsDB()
+				return not (db and db[required])
+			end,
 			get = function(info)
 				local db = GetSkinsDB()
 				local key = info[#info]
@@ -101,6 +133,31 @@ local function InjectCheckboxes()
 				ShowReloadPopup()
 			end,
 		}
+	end
+
+	-- Note for AddOnSkins skins that ElvUI_CustomSkins is replacing right now
+	local overrideKeys = {}
+	for key in pairs(CustomSkins.activeOverrides) do
+		overrideKeys[#overrideKeys + 1] = key
+	end
+	table.sort(overrideKeys)
+
+	if #overrideKeys > 0 then
+		local lines = {}
+		for _, key in ipairs(overrideKeys) do
+			lines[#lines + 1] = string.format(
+				"|cffffd100Note:|r |cff00b3ff%s|r is active and replaces ElvUI_AddOnSkins' own |cffffd100%s|r skin.",
+				CustomSkins.activeOverrides[key].label, CustomSkins.activeOverrides[key].replaces or key)
+		end
+		targetArgs.ElvUI_CustomSkinsOverrideNote = {
+			type = "description",
+			name = table.concat(lines, "\n"),
+			fontSize = "medium",
+			width = "full",
+			order = baseOrder + #sortedNames + 1,
+		}
+	else
+		targetArgs.ElvUI_CustomSkinsOverrideNote = nil
 	end
 end
 
