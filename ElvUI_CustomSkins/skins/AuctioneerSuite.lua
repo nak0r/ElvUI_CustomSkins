@@ -24,6 +24,11 @@ if not AS then return end
 
 if not AS:IsAddonLODorEnabled("Auc-Advanced") then return end
 
+-- Options
+-- Moves Auctioneer's scan progress bars up by this many pixels so they don't cover the
+-- "Configure" / "Close Sidebar" buttons below them. 0 keeps Auctioneer's own position.
+local PROGRESSBAR_OFFSET_Y = 14
+
 local unpack = unpack
 local hooksecurefunc = hooksecurefunc
 
@@ -637,6 +642,43 @@ local function LoadSkin()
 	end
 
 
+	-- Shift a progress bar up by PROGRESSBAR_OFFSET_Y. Auctioneer may re-anchor its bars on later updates,
+	-- so remember the position we set: if the bar still sits there, leave it; if Auctioneer has moved it,
+	-- take its new position as the base and shift again. Bars anchored to another progress bar (stacked
+	-- bars) are skipped: they move together with the bar they hang from.
+	local function isProgressBar(frame)
+		if not frame then return false end
+		local name = frame.GetName and frame:GetName()
+		if name and name:find("ProgressBar") then return true end
+		local api = AucAdvanced.API
+		if api then
+			local i = 1
+			while api["GenericProgressBar"..i] do
+				if api["GenericProgressBar"..i] == frame then return true end
+				i = i + 1
+			end
+		end
+		return false
+	end
+
+	local function shiftBar(bar)
+		if PROGRESSBAR_OFFSET_Y == 0 or not bar.GetPoint or bar:GetNumPoints() ~= 1 then return end
+
+		local point, relativeTo, relativePoint, x, y = bar:GetPoint(1)
+		if not point or isProgressBar(relativeTo) then return end
+
+		local last = bar.customSkinsShift
+		if last and last.point == point and last.relativeTo == relativeTo and last.relativePoint == relativePoint
+			and last.x == x and last.y == y then
+			return -- already shifted
+		end
+
+		y = (y or 0) + PROGRESSBAR_OFFSET_Y
+		bar:ClearAllPoints()
+		bar:SetPoint(point, relativeTo, relativePoint, x, y)
+		bar.customSkinsShift = { point = point, relativeTo = relativeTo, relativePoint = relativePoint, x = x, y = y }
+	end
+
 	-- Scan progress bars (fixed)
 	-- Auctioneer 5.9 changed ProgressBars(frame, ...) to ProgressBars(name, ...): the first argument
 	-- is now a string like "GetAllProgressBar", and the real bars are AucAdvanced.API.GenericProgressBar1..N,
@@ -658,6 +700,7 @@ local function LoadSkin()
 			local bar = API["GenericProgressBar"..i]
 			while bar do
 				skinBar(bar)
+				shiftBar(bar)
 				i = i + 1
 				bar = API["GenericProgressBar"..i]
 			end
@@ -668,13 +711,17 @@ local function LoadSkin()
 	elseif AucAdvanced.Scan and AucAdvanced.Scan.ProgressBars then
 		-- Older Auctioneer (5.8 and earlier): the first argument is the bar frame itself
 		hooksecurefunc(AucAdvanced.Scan, "ProgressBars", function(bar)
-			if type(bar) ~= "table" or bar.isSkinned or not bar.SetTemplate then return end
+			if type(bar) ~= "table" or not bar.SetTemplate then return end
 
-			bar:SetTemplate("Transparent")
-			bar:SetStatusBarTexture(E.media.normTex)
-			E:RegisterStatusBar(bar)
+			if not bar.isSkinned then
+				bar:SetTemplate("Transparent")
+				bar:SetStatusBarTexture(E.media.normTex)
+				E:RegisterStatusBar(bar)
 
-			bar.isSkinned = true
+				bar.isSkinned = true
+			end
+
+			shiftBar(bar)
 		end)
 	end
 

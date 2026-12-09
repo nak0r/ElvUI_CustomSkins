@@ -111,6 +111,12 @@ Each skin has options at the top of its file in `skins/`. They are plain Lua con
 | `MAX_BUTTONS` | `24` | How many of the addon's numbered buttons are checked |
 | `HIDDEN_AMOUNTS` | `{}` | Amounts to remove, e.g. `{ ["100"] = true }` drops the 100 button |
 
+### Auctioneer Suite (`skins/AuctioneerSuite.lua`)
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `PROGRESSBAR_OFFSET_Y` | `14` | Moves the scan progress bars up by this many pixels so they don't cover the Configure / Close Sidebar buttons. `0` keeps Auctioneer's position |
+
 ### RaidBuffStatus (`skins/RaidBuffStatus.lua`)
 
 | Option | Default | Description |
