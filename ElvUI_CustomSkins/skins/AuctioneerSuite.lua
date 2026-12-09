@@ -642,10 +642,11 @@ local function LoadSkin()
 	end
 
 
-	-- Shift a progress bar up by PROGRESSBAR_OFFSET_Y. Auctioneer may re-anchor its bars on later updates,
-	-- so remember the position we set: if the bar still sits there, leave it; if Auctioneer has moved it,
-	-- take its new position as the base and shift again. Bars anchored to another progress bar (stacked
-	-- bars) are skipped: they move together with the bar they hang from.
+	-- Shift a progress bar up by PROGRESSBAR_OFFSET_Y. Auctioneer can anchor a bar by more than one point
+	-- (e.g. TOPRIGHT to AuctionFrame plus CENTER to UIParent) and adds or re-sets points on later updates,
+	-- so each point is shifted on its own: we remember where we put it, and only a point Auctioneer has
+	-- (re)set since gets the offset added. Positions read back with small float errors, hence near().
+	-- Bars anchored to another progress bar (stacked bars) are skipped: they move with the bar they hang from.
 	local function isProgressBar(frame)
 		if not frame then return false end
 		local name = frame.GetName and frame:GetName()
@@ -661,22 +662,44 @@ local function LoadSkin()
 		return false
 	end
 
+	local function near(a, b)
+		return a and b and math.abs(a - b) < 0.05
+	end
+
 	local function shiftBar(bar)
-		if PROGRESSBAR_OFFSET_Y == 0 or not bar.GetPoint or bar:GetNumPoints() ~= 1 then return end
+		if PROGRESSBAR_OFFSET_Y == 0 or not bar.GetPoint then return end
 
-		local point, relativeTo, relativePoint, x, y = bar:GetPoint(1)
-		if not point or isProgressBar(relativeTo) then return end
+		local numPoints = bar:GetNumPoints()
+		if numPoints == 0 then return end
 
-		local last = bar.customSkinsShift
-		if last and last.point == point and last.relativeTo == relativeTo and last.relativePoint == relativePoint
-			and last.x == x and last.y == y then
-			return -- already shifted
+		local points = {}
+		for i = 1, numPoints do
+			local point, relativeTo, relativePoint, x, y = bar:GetPoint(i)
+			if isProgressBar(relativeTo) then return end
+			points[i] = { point, relativeTo, relativePoint, x or 0, y or 0 }
 		end
 
-		y = (y or 0) + PROGRESSBAR_OFFSET_Y
+		local shifted = bar.customSkinsShift
+		if type(shifted) ~= "table" then
+			shifted = {}
+			bar.customSkinsShift = shifted
+		end
+
+		local changed
+		for _, p in ipairs(points) do
+			local last = shifted[p[1]]
+			if not (last and last.relativeTo == p[2] and last.relativePoint == p[3] and near(last.x, p[4]) and near(last.y, p[5])) then
+				p[5] = p[5] + PROGRESSBAR_OFFSET_Y
+				shifted[p[1]] = { relativeTo = p[2], relativePoint = p[3], x = p[4], y = p[5] }
+				changed = true
+			end
+		end
+		if not changed then return end
+
 		bar:ClearAllPoints()
-		bar:SetPoint(point, relativeTo, relativePoint, x, y)
-		bar.customSkinsShift = { point = point, relativeTo = relativeTo, relativePoint = relativePoint, x = x, y = y }
+		for _, p in ipairs(points) do
+			bar:SetPoint(p[1], p[2], p[3], p[4], p[5])
+		end
 	end
 
 	-- Scan progress bars (fixed)
