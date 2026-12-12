@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2 (2026-12-12)
+
+### Added
+
+- **Mail Outbox skin** (`skins/MailOutbox.lua`) for Mail Outbox 1.0.3 (the 3.3.5a rewrite):
+  - **History tab** on the mailbox: styled to match ElvUI's Inbox / Send Mail tabs, with the same spacing. If another addon has already drawn a box around the tab, the skin restyles that box rather than skipping it, and re-applies the style each time the mailbox opens.
+  - **History window** (AceGUI frame): ElvUI backdrop, Blizzard header plate removed, title moved inside the border, styled status bar and Close button.
+  - **Sent-mail table** (lib-st): ElvUI backdrop, one box across the header row with gold column titles, ElvUI scroll bar in place of lib-st's trough, row hover in ElvUI's value colour.
+  - The table is recognised by its columns, so other addons' lib-st tables are left untouched. The row hover colour is set on that one table only.
+- **"Mail Outbox" checkbox** (option `MailOutbox`) in the ElvUI_CustomSkins section.
+- `MailOutbox` added to the `.toc` OptionalDeps.
+
+### Changed
+
+- **EnhancedStackSplit:** default `BORDER_MODE` is now `"elvui"` (was `"class"`), in line with the other skins.
+
 ## 1.1 (2026-12-09)
 
 ### Added

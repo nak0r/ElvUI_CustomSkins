@@ -12,11 +12,13 @@ local CUSTOM_SKIN_NAMES = {
 	"EnhancedStackSplit",
 	"RaidBuffStatus",
 	"AuctioneerFix",
+	"MailOutbox",
 }
 
 -- Checkbox labels that differ from the option key
 local SKIN_LABELS = {
 	AuctioneerFix = "Auctioneer (fix)",
+	MailOutbox = "Mail Outbox",
 }
 
 -- Custom skins that can only be toggled while one of ElvUI_AddOnSkins' own skins is on.

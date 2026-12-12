@@ -2,7 +2,7 @@
 
 Extra addon skins for [ElvUI_AddOnSkins](https://github.com/ElvUI-WotLK/ElvUI_AddOnSkins) (WotLK 3.3.5), shipped as a separate addon so the original AddOnSkins code never has to be edited.
 
-**Version:** 1.1 · [Changelog](CHANGELOG.md)
+**Version:** 1.2 · [Changelog](CHANGELOG.md)
 
 ## Included skins
 
@@ -13,6 +13,7 @@ Extra addon skins for [ElvUI_AddOnSkins](https://github.com/ElvUI-WotLK/ElvUI_Ad
 | [EnhancedStackSplit](https://www.curseforge.com/wow/addons/enhanced-stack-split/files/422345) | Stack split frame, always using the expanded (XL) layout | <a href="screenshots/ess.png"><img src="screenshots/ess.png" width="200"></a> |
 | [RaidBuffStatus](https://www.curseforge.com/wow/addons/raidbuffstatus/files/457723) | Dashboard, talents window, options window, plus Scale / Opacity sliders | <a href="screenshots/rbs.png"><img src="screenshots/rbs.png" width="200"></a> |
 | Auctioneer Suite (Auc-Advanced 5.8 / 5.9) | Fixed replacement for ElvUI_AddOnSkins' own Auctioneer skin: everything that skin covers, with the scan progress bars working on 5.9 and moved clear of the buttons below them, plus the post confirmation prompt (item icon, Continue / Cancel buttons, coin amounts shown as text) | <a href="screenshots/aucfix1.png"><img src="screenshots/aucfix1.png" width="200"></a><br><a href="screenshots/aucfix2.png"><img src="screenshots/aucfix2.png" width="200"></a> |
+| Mail Outbox (1.0.3, 3.3.5a rewrite) | "History" tab on the mailbox, history window (backdrop, title, status bar, Close button) and the sent-mail table (header row, scroll bar, row hover) | |
 
 <a href="screenshots/screenshot.png"><img src="screenshots/screenshot.png" width="420"></a>
 
@@ -71,8 +72,9 @@ Each skin has options at the top of its file in `skins/`. They are plain Lua con
 | --- | --- | --- |
 | MarketWatcher | `"elvui"` | 0.45, 0.45, 0.45 |
 | DressMe | `"elvui"` | 0.7, 0.7, 0.7 |
-| EnhancedStackSplit | `"class"` | 0.7, 0.7, 0.7 |
+| EnhancedStackSplit | `"elvui"` | 0.7, 0.7, 0.7 |
 | RaidBuffStatus | `"elvui"` | 0.7, 0.7, 0.7 |
+| Mail Outbox | `"elvui"` | 0.7, 0.7, 0.7 |
 
 ### MarketWatcher (`skins/MarketWatcher.lua`)
 
@@ -117,6 +119,14 @@ Each skin has options at the top of its file in `skins/`. They are plain Lua con
 | --- | --- | --- |
 | `PROGRESSBAR_OFFSET_Y` | `14` | Moves the scan progress bars up by this many pixels so they don't cover the Configure / Close Sidebar buttons. `0` keeps Auctioneer's position |
 
+### Mail Outbox (`skins/MailOutbox.lua`)
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `WINDOW_TEMPLATE` | `"Transparent"` | Background of the history window: `"Transparent"` or `"Default"` (solid) |
+| `ROW_HIGHLIGHT` | `nil` | Row hover colour `{ r, g, b, a }`. `nil` uses ElvUI's value colour at 30% opacity |
+| `HEADER_TEXT_COLOR` | `{1, 0.82, 0}` | Colour of the column titles |
+
 ### RaidBuffStatus (`skins/RaidBuffStatus.lua`)
 
 | Option | Default | Description |
@@ -154,6 +164,7 @@ Skins should run after ElvUI has initialised (`PLAYER_LOGIN` or later), because 
 - **Check that it loaded:** `/run print(IsAddOnLoaded("ElvUI_CustomSkins"), ElvUI[1].CustomSkins ~= nil)` should print `1 true`.
 - **Check individual skins:** `/run print(DressMe_SkinLoaded, EnhancedStackSplit_SkinLoaded, RaidBuffStatus_SkinLoaded)` should print `true true true` when the skin files are loaded.
 - **Check the Auctioneer fix:** `/run local E=ElvUI[1] local d=E.private.addOnSkins print("file:",E.CustomSkins and E.CustomSkins.auctioneerFixHooked,"suite:",d.AuctioneerSuite,"fix:",d.AuctioneerFix)` prints whether the skin file replaced AddOnSkins' callback and the state of both toggles.
+- **Check the Mail Outbox skin:** `/run print("file:", MailOutbox_SkinLoaded, "tab:", MailOutboxMailFrameTab and MailOutboxMailFrameTab.moSkinned, "toggle:", ElvUI[1].private.addOnSkins.MailOutbox)` should print `true true` and a toggle that is not `false`. The tab is skinned once the addon has created it (at login).
 - **Lua errors:** enable them with `/console scriptErrors 1` and include the error text when reporting an issue.
 
 ## Notes
@@ -161,3 +172,4 @@ Skins should run after ElvUI has initialised (`PLAYER_LOGIN` or later), because 
 - The checkboxes are always listed, whether or not the target addon is installed.
 - The Auctioneer fix only replaces AddOnSkins' main Auc-Advanced skin. Its separate Auc-Filter-Basic and Auc-Stat-Histogram skins are unchanged.
 - EnhancedStackSplit's skin removes the XL toggle button and keeps the expanded layout on.
+- The Mail Outbox skin targets the 1.0.3 rewrite. The history window and its table are built the first time the history is opened, and are skinned at that moment.

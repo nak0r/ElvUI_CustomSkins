@@ -1,9 +1,9 @@
 ## Interface: 30300
 ## Title: |cff1784d1ElvUI|r |cff00b3ffCustomSkins|r
 ## Notes: Registers additional custom skins into ElvUI_AddOnSkins without modifying core files.
-## Version: 1.1
+## Version: 1.2
 ## Dependencies: ElvUI, ElvUI_AddOnSkins
-## OptionalDeps: Skillet, MarketWatcher, DressMe, EnhancedStackSplit, RaidBuffStatus
+## OptionalDeps: Skillet, MarketWatcher, DressMe, EnhancedStackSplit, RaidBuffStatus, MailOutbox
 
 core.lua
 skins\MarketWatcher.lua
@@ -11,3 +11,4 @@ skins\DressMe.lua
 skins\EnhancedStackSplit.lua
 skins\RaidBuffStatus.lua
 skins\AuctioneerSuite.lua
+skins\MailOutbox.lua

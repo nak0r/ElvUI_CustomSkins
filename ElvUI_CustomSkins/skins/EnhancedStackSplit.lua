@@ -26,7 +26,7 @@ local DEBUG = false
 --   "custom" = one solid colour that you choose (BORDER_R/G/B below)
 --   "elvui"  = leave the borders to ElvUI / ElvUI_AddOnSkins (their default colours)
 -- ---------------------------------------------------------------------------
-local BORDER_MODE = "class"
+local BORDER_MODE = "elvui"
 local BORDER_R, BORDER_G, BORDER_B = 0.7, 0.7, 0.7  -- the "custom" colour (light gray)
 
 -- ---------------------------------------------------------------------------
