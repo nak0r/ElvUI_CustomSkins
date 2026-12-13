@@ -74,9 +74,9 @@ Under the checkboxes, **Fix status** has one line per fix skin:
 
 ### Settings for
 
-The **Settings for** dropdown changes skin options in game, without editing files. It lists **All CustomSkins** plus every skin whose addon is installed; only the picked skin's options are shown, with a **Reset** button.
+The **Settings for** dropdown changes skin options in game, without editing files. It lists **All these CustomSkins** plus every skin whose addon is installed; only the picked skin's options are shown, with a **Reset** button.
 
-- **Border colour:** ElvUI, Class colour or Custom (with a colour picker). Set it once under **All CustomSkins**; each skin starts on **Same as All CustomSkins** and can have its own instead.
+- **Border colour:** ElvUI, Class colour or Custom (with a colour picker). Set it once under **All these CustomSkins**; each skin starts on **Same as All these CustomSkins** and can have its own instead.
 - **Per-skin options:**
 
 | Skin | Options |
@@ -101,7 +101,7 @@ Each skin has options at the top of its file in `skins/`. They are plain Lua con
 
 The options that are also in the **Settings for** menu (see Usage) use these constants as their defaults: the file value applies until you change that option in game.
 
-### Border colour (All CustomSkins)
+### Border colour (All these CustomSkins)
 
 | Option | Description |
 | --- | --- |
