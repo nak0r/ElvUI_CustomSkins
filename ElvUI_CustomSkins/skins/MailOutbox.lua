@@ -45,13 +45,57 @@ local function IsSkinEnabled()
 	return not (db and db.MailOutbox == false)
 end
 
-local MODE = string.lower(tostring(BORDER_MODE))
-if MODE ~= "custom" and MODE ~= "elvui" then MODE = "class" end
+-- ---------------------------------------------------------------------------
+-- ElvUI_CustomSkins settings
+-- ---------------------------------------------------------------------------
+-- The values above are the defaults. ElvUI > AddOn Skins > ElvUI_CustomSkins > "Settings for" can change
+-- them in game (saved per character); the skin reads them when it runs.
+local CS = E.CustomSkins
+if CS and CS.RegisterSettings then
+	CS:RegisterSettings("MailOutbox", {
+		label = "Mail Outbox", addon = "MailOutbox",
+		border = { mode = BORDER_MODE, r = BORDER_R, g = BORDER_G, b = BORDER_B },
+		options = {
+			{ key = "windowTemplate", type = "select", name = "Window background",
+				desc = "Background of the history window: ElvUI's see-through style or solid.",
+				values = { Transparent = "Transparent", Default = "Solid" }, default = WINDOW_TEMPLATE },
+			{ key = "headerColor", type = "color", name = "Column titles",
+				desc = "Colour of the column titles (Date/time, From, Recipient ...).", default = HEADER_TEXT_COLOR },
+			{ key = "rowHighlight", type = "color", hasAlpha = true, name = "Row hover",
+				desc = "Colour of a table row while the mouse is over it. Until you pick one: ElvUI's value colour at 30%.",
+				default = ROW_HIGHLIGHT,
+				displayDefault = function()
+					local v = (E.media and E.media.rgbvaluecolor) or { 1, 0.82, 0 }
+					return { v[1], v[2], v[3], 0.3 }
+				end },
+		},
+	})
+end
+local function Opt(key, fallback)
+	local v = CS and CS.Get and CS:Get("MailOutbox", key)
+	if v == nil then return fallback end
+	return v
+end
+
+local function Mode()
+	if CS and CS.GetBorder then return (CS:GetBorder("MailOutbox")) end
+	local m = string.lower(tostring(BORDER_MODE))
+	if m ~= "custom" and m ~= "elvui" then m = "class" end
+	return m
+end
+
+local function CustomBorderColor()
+	if CS and CS.GetBorder then
+		local _, r, g, b = CS:GetBorder("MailOutbox")
+		return r, g, b
+	end
+	return BORDER_R, BORDER_G, BORDER_B
+end
 
 local function GetBorderColor()
-	if MODE == "custom" then
-		return BORDER_R, BORDER_G, BORDER_B
-	elseif MODE == "elvui" then
+	if Mode() == "custom" then
+		return CustomBorderColor()
+	elseif Mode() == "elvui" then
 		local c = E.media and E.media.bordercolor
 		if c then return c[1], c[2], c[3] end
 	end
@@ -62,14 +106,14 @@ end
 
 -- In "elvui" mode the skin does not recolour anything: ElvUI's own border colour stays
 local function ColorBorder(frame)
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	if not frame or not frame.SetBackdropBorderColor then return end
 	frame:SetBackdropBorderColor(GetBorderColor())
 end
 
 -- ElvUI buttons reset their border colour on mouse leave, so re-apply it
 local function ColorBorderPersistent(frame)
-	if MODE == "elvui" or not frame then return end
+	if Mode() == "elvui" or not frame then return end
 	ColorBorder(frame)
 	if not frame.moBorderHooked then
 		frame.moBorderHooked = true
@@ -120,7 +164,7 @@ local function StyleTabBox(tab)
 
 	-- same border colour as the Inbox tab (unless BORDER_MODE picks one)
 	local ref = _G.MailFrameTab1 and _G.MailFrameTab1.backdrop
-	if MODE == "elvui" and ref and ref.GetBackdropBorderColor then
+	if Mode() == "elvui" and ref and ref.GetBackdropBorderColor then
 		bd:SetBackdropBorderColor(ref:GetBackdropBorderColor())
 	else
 		ColorBorder(bd)
@@ -136,7 +180,7 @@ local function SkinMailTab()
 	if tab.moSkinned then return end
 	tab.moSkinned = true
 
-	if MODE ~= "elvui" and not tab.backdrop.moBorderHooked then
+	if Mode() ~= "elvui" and not tab.backdrop.moBorderHooked then
 		ColorBorderPersistent(tab.backdrop)
 	end
 
@@ -170,7 +214,7 @@ local function SkinHistoryWindow(frame)
 			end
 		end
 	end
-	frame:SetTemplate(WINDOW_TEMPLATE)
+	frame:SetTemplate(Opt("windowTemplate", WINDOW_TEMPLATE))
 	ColorBorder(frame)
 
 	-- title: inside the new border, at the top
@@ -202,7 +246,7 @@ local function ColorHeader(st)
 	if not st.head or not st.head.cols then return end
 	for _, col in ipairs(st.head.cols) do
 		local fs = col:GetFontString()
-		if fs then fs:SetTextColor(HEADER_TEXT_COLOR[1], HEADER_TEXT_COLOR[2], HEADER_TEXT_COLOR[3]) end
+		if fs then local hc = Opt("headerColor", HEADER_TEXT_COLOR) fs:SetTextColor(hc[1], hc[2], hc[3]) end
 	end
 end
 
@@ -243,7 +287,7 @@ local function SkinTable(st)
 
 	-- Row hover colour. Set on this table only: lib-st's SetDefaultHighlight() writes into a
 	-- table it shares with every other lib-st table, so it isn't used here.
-	local c = ROW_HIGHLIGHT
+	local c = Opt("rowHighlight", ROW_HIGHLIGHT)
 	if not c then
 		local v = (E.media and E.media.rgbvaluecolor) or { 1, 0.82, 0 }
 		c = { v[1], v[2], v[3], 0.3 }

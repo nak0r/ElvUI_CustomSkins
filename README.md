@@ -2,7 +2,7 @@
 
 Extra addon skins for [ElvUI_AddOnSkins](https://github.com/ElvUI-WotLK/ElvUI_AddOnSkins) (WotLK 3.3.5), shipped as a separate addon so the original AddOnSkins code never has to be edited.
 
-**Version:** 1.2 · [Changelog](CHANGELOG.md)
+**Version:** 1.3 · [Changelog](CHANGELOG.md)
 
 ## Included skins
 
@@ -14,6 +14,8 @@ Extra addon skins for [ElvUI_AddOnSkins](https://github.com/ElvUI-WotLK/ElvUI_Ad
 | [RaidBuffStatus](https://www.curseforge.com/wow/addons/raidbuffstatus/files/457723) | Dashboard, talents window, options window, plus Scale / Opacity sliders | <a href="screenshots/rbs.png"><img src="screenshots/rbs.png" width="200"></a> |
 | Auctioneer Suite (Auc-Advanced 5.8 / 5.9) | Fixed replacement for ElvUI_AddOnSkins' own Auctioneer skin: everything that skin covers, with the scan progress bars working on 5.9 and moved clear of the buttons below them, plus the post confirmation prompt (item icon, Continue / Cancel buttons, coin amounts shown as text) | <a href="screenshots/aucfix1.png"><img src="screenshots/aucfix1.png" width="200"></a><br><a href="screenshots/aucfix2.png"><img src="screenshots/aucfix2.png" width="200"></a> |
 | [Mail Outbox (1.0.3, 3.3.5a rewrite)](https://github.com/nak0r/MailOutbox335) | "History" tab on the mailbox, history window (backdrop, title, status bar, Close button) and the sent-mail table (header row, scroll bar, row hover) | <a href="screenshots/mailoutbox.png"><img src="screenshots/mailoutbox.png" width="200"></a><br><a href="screenshots/mailoutbox2.png"><img src="screenshots/mailoutbox2.png" width="200"></a> |
+| Raid Roll (4.4.15, with Loot Tracker) | Fixed replacement for ElvUI_AddOnSkins' own RaidRoll skin: no `RR_NAME_FRAME` error at login, no Loot Tracker errors from the Announce / Raid Roll buttons next to empty item slots | |
+| Skillet (1.13 r167) | Fixed replacement for ElvUI_AddOnSkins' Waterfall-1.0 skin (Skillet's options window): no `Point` / `backdrop` errors, and the options window is skinned even when Skillet builds it before the skins run. Adds a **Collapse all / Expand all** button above the recipe list, a **Start collapsed** option and a border colour for all Skillet windows | |
 
 <a href="screenshots/screenshot.png"><img src="screenshots/screenshot.png" width="420"></a>
 
@@ -45,21 +47,59 @@ Interface\AddOns\ElvUI_CustomSkins\skins\*.lua
 
 Open ElvUI and go to **AddOn Skins > Skins**. A **ElvUI_CustomSkins** section lists one checkbox per custom skin. Changing a checkbox shows a reload prompt; the new setting applies after the UI reloads.
 
-**Auctioneer (fix)** works differently from the other checkboxes: it replaces ElvUI_AddOnSkins' own Auctioneer skin instead of adding a new one, so it can only be toggled while AddOnSkins' **AuctioneerSuite** checkbox is on.
+**Auctioneer (fix)**, **Raid Roll (fix)** and **Skillet (fix)** work differently from the other checkboxes: each replaces one of ElvUI_AddOnSkins' own skins instead of adding a new one, so it can only be toggled while that AddOnSkins checkbox is on.
 
-| AuctioneerSuite | Auctioneer (fix) | Result |
+| Fix checkbox | Needs AddOnSkins checkbox |
+| --- | --- |
+| Auctioneer (fix) | AuctioneerSuite |
+| Raid Roll (fix) | RaidRoll |
+| Skillet (fix) | Skillet |
+
+| AddOnSkins checkbox | Fix checkbox | Result |
 | --- | --- | --- |
-| off | (greyed out) | Auctioneer is not skinned |
+| off | (greyed out) | The addon is not skinned |
 | on | on | ElvUI_CustomSkins' fixed skin |
 | on | off | ElvUI_AddOnSkins' original skin |
 
-While a replacement like this is active, a note under the checkboxes says which AddOnSkins skin it replaces.
+### Fix status
+
+Under the checkboxes, **Fix status** has one line per fix skin:
+
+| Status | Meaning |
+| --- | --- |
+| Active | The fix is replacing AddOnSkins' skin this session |
+| Waiting | The fix is on, but its addon isn't loaded on this character (or hasn't been skinned yet) |
+| Off | The fix checkbox is unchecked, so AddOnSkins' original skin runs |
+| Inactive | AddOnSkins' own checkbox for that addon is turned off |
+
+### Settings for
+
+The **Settings for** dropdown changes skin options in game, without editing files. It lists **All skins** plus every skin whose addon is installed; only the picked skin's options are shown, with a **Reset** button.
+
+- **Border colour:** ElvUI, Class colour or Custom (with a colour picker). Set it once under **All skins**; each skin starts on **Same as all skins** and can have its own instead.
+- **Per-skin options:**
+
+| Skin | Options |
+| --- | --- |
+| Auctioneer (fix) | Progress bar offset |
+| DressMe | Selected slot border colour and thickness, hover highlight strength |
+| Mail Outbox | Window background, column title colour, row hover colour |
+| MarketWatcher | Hide price graph, checkbox tick colours |
+| RaidBuffStatus | Scale and opacity of the dashboard, talents and options windows (applied straight away) |
+| Skillet | Start collapsed |
+| EnhancedStackSplit | Border colour only |
+
+Most changes show a reload prompt. The RaidBuffStatus scale / opacity sliders apply live, and the dashboard ones are the same values as the sliders under the RBS dashboard.
+
+These settings are saved per character in `E.private.elvuiCustomSkins`.
 
 Settings are stored alongside AddOnSkins' own toggles in `E.private.addOnSkins`. A skin is enabled unless its value is explicitly `false`.
 
 ## Configuration
 
 Each skin has options at the top of its file in `skins/`. They are plain Lua constants: edit the value, save, then `/reload`.
+
+The options that are also in the **Settings for** menu (see Usage) use these constants as their defaults: the file value applies until you change that option in game.
 
 ### Border colour (all skins)
 
@@ -75,6 +115,7 @@ Each skin has options at the top of its file in `skins/`. They are plain Lua con
 | EnhancedStackSplit | `"elvui"` | 0.7, 0.7, 0.7 |
 | RaidBuffStatus | `"elvui"` | 0.7, 0.7, 0.7 |
 | Mail Outbox | `"elvui"` | 0.7, 0.7, 0.7 |
+| Skillet | `"elvui"` | 0.7, 0.7, 0.7 |
 
 ### MarketWatcher (`skins/MarketWatcher.lua`)
 
@@ -131,7 +172,7 @@ Each skin has options at the top of its file in `skins/`. They are plain Lua con
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `DASHBOARD_SCALE` | `1.3` | Dashboard window scale |
+| `DASHBOARD_SCALE` | `1.0` | Dashboard window scale |
 | `TALENTS_SCALE` | `1.0` | Talents window scale |
 | `OPTIONS_SCALE` | `1.0` | Options window scale |
 | `DASHBOARD_ALPHA` | `1.0` | Dashboard background opacity |
@@ -143,7 +184,17 @@ Each skin has options at the top of its file in `skins/`. They are plain Lua con
 | `TALENT_ICON_GAP` | `1` | Gap between the specialisation icons |
 | `TITLE_FONT_SIZE` | `10` | Font size of the "RBS v3.xxx" title on the dashboard |
 
-`DASHBOARD_SCALE` and `DASHBOARD_ALPHA` are only starting values. The in-game Scale / Opacity sliders save their own values (`skinScale`, `skinAlpha`) in the RaidBuffStatus profile, and those take priority once the sliders have been used.
+`DASHBOARD_SCALE` and `DASHBOARD_ALPHA` are only starting values. The in-game Scale / Opacity sliders (under the dashboard, or in **Settings for > RaidBuffStatus**) save their own values (`skinScale`, `skinAlpha`) in the RaidBuffStatus profile, and those take priority once the sliders have been used. **Reset RaidBuffStatus** clears them.
+
+### Skillet (`skins/Skillet.lua`)
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `START_COLLAPSED` | `false` | Collapse every recipe category when you open a profession or switch to another one |
+| `ROW_GAP` | `10` | Space between the Collapse all button, "Hide uncraftable" and "Hide trivial" |
+| `ICON_WIDTH` | `22` | Width of the +/- icon (and the space before its text) on the Collapse all button |
+
+The row above the recipe list is laid out as: Collapse all / Expand all button (as wide as its longer label), then "Hide uncraftable", then "Hide trivial".
 
 ## Adding a skin
 
@@ -165,11 +216,13 @@ Skins should run after ElvUI has initialised (`PLAYER_LOGIN` or later), because 
 - **Check individual skins:** `/run print(DressMe_SkinLoaded, EnhancedStackSplit_SkinLoaded, RaidBuffStatus_SkinLoaded)` should print `true true true` when the skin files are loaded.
 - **Check the Auctioneer fix:** `/run local E=ElvUI[1] local d=E.private.addOnSkins print("file:",E.CustomSkins and E.CustomSkins.auctioneerFixHooked,"suite:",d.AuctioneerSuite,"fix:",d.AuctioneerFix)` prints whether the skin file replaced AddOnSkins' callback and the state of both toggles.
 - **Check the Mail Outbox skin:** `/run print("file:", MailOutbox_SkinLoaded, "tab:", MailOutboxMailFrameTab and MailOutboxMailFrameTab.moSkinned, "toggle:", ElvUI[1].private.addOnSkins.MailOutbox)` should print `true true` and a toggle that is not `false`. The tab is skinned once the addon has created it (at login).
+- **Check the Skillet fix:** `/run print(ElvUI[1].CustomSkins.skilletFixHooked)` should print `fixed skin applied`. If it prints `nil`, the file isn't loaded: restart the client fully.
 - **Lua errors:** enable them with `/console scriptErrors 1` and include the error text when reporting an issue.
 
 ## Notes
 
-- The checkboxes are always listed, whether or not the target addon is installed.
+- The checkboxes are always listed, whether or not the target addon is installed. The **Settings for** dropdown only lists skins whose addon is installed.
+- The Skillet fix only replaces AddOnSkins' Waterfall-1.0 library skin (Skillet's options window). Skillet's main window is still skinned by AddOnSkins' own Skillet skin; ElvUI_CustomSkins adds the border colour and the Collapse all button on top of it.
 - The Auctioneer fix only replaces AddOnSkins' main Auc-Advanced skin. Its separate Auc-Filter-Basic and Auc-Stat-Histogram skins are unchanged.
 - EnhancedStackSplit's skin removes the XL toggle button and keeps the expanded layout on.
 - The Mail Outbox skin targets the 1.0.3 rewrite. The history window and its table are built the first time the history is opened, and are skinned at that moment.

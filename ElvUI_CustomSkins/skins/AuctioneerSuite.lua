@@ -29,6 +29,28 @@ if not AS:IsAddonLODorEnabled("Auc-Advanced") then return end
 -- "Configure" / "Close Sidebar" buttons below them. 0 keeps Auctioneer's own position.
 local PROGRESSBAR_OFFSET_Y = 14
 
+-- ---------------------------------------------------------------------------
+-- ElvUI_CustomSkins settings
+-- ---------------------------------------------------------------------------
+-- The values above are the defaults. ElvUI > AddOn Skins > ElvUI_CustomSkins > "Settings for" can change
+-- them in game (saved per character); the skin reads them when it runs.
+local CS = E.CustomSkins
+if CS and CS.RegisterSettings then
+	CS:RegisterSettings("AuctioneerFix", {
+		label = "Auctioneer (fix)", addon = "Auc-Advanced",
+		options = {
+			{ key = "progressBarOffset", type = "range", name = "Progress bar offset", min = 0, max = 40, step = 1,
+				desc = "Moves Auctioneer's scan progress bars up by this many pixels so they don't cover the Configure / Close Sidebar buttons. 0 keeps Auctioneer's own position.",
+				default = PROGRESSBAR_OFFSET_Y },
+		},
+	})
+end
+local function Opt(key, fallback)
+	local v = CS and CS.Get and CS:Get("AuctioneerFix", key)
+	if v == nil then return fallback end
+	return v
+end
+
 local unpack = unpack
 local hooksecurefunc = hooksecurefunc
 
@@ -667,7 +689,7 @@ local function LoadSkin()
 	end
 
 	local function shiftBar(bar)
-		if PROGRESSBAR_OFFSET_Y == 0 or not bar.GetPoint then return end
+		if Opt("progressBarOffset", PROGRESSBAR_OFFSET_Y) == 0 or not bar.GetPoint then return end
 
 		local numPoints = bar:GetNumPoints()
 		if numPoints == 0 then return end
@@ -689,7 +711,7 @@ local function LoadSkin()
 		for _, p in ipairs(points) do
 			local last = shifted[p[1]]
 			if not (last and last.relativeTo == p[2] and last.relativePoint == p[3] and near(last.x, p[4]) and near(last.y, p[5])) then
-				p[5] = p[5] + PROGRESSBAR_OFFSET_Y
+				p[5] = p[5] + Opt("progressBarOffset", PROGRESSBAR_OFFSET_Y)
 				shifted[p[1]] = { relativeTo = p[2], relativePoint = p[3], x = p[4], y = p[5] }
 				changed = true
 			end
