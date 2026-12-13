@@ -36,7 +36,7 @@ local SKIN_REQUIRES = {
 -- Extra tooltip text per custom skin
 local SKIN_DESCS = {
 	AuctioneerFix = "Replaces ElvUI_AddOnSkins' Auctioneer skin with a fixed version (no SetTemplate errors during scans). Only available while AddOnSkins' AuctioneerSuite skin is on.",
-	RaidRollFix = "Replaces ElvUI_AddOnSkins' RaidRoll skin with a fixed version (no RR_NAME_FRAME error at login, no Loot Tracker errors from buttons on empty slots). Only available while AddOnSkins' RaidRoll skin is on.",
+	RaidRollFix = "Replaces ElvUI_AddOnSkins' RaidRoll skin with a fixed version (no RR_NAME_FRAME error at login, no Loot Tracker errors from buttons on empty slots). Always used with RaidRollRevised, which ElvUI_AddOnSkins' original skin can't handle. Only available while AddOnSkins' RaidRoll skin is on.",
 	SkilletFix = "Fixes ElvUI_AddOnSkins' Skillet window skin (Waterfall-1.0 library) so it no longer errors with \"attempt to call method 'Point'\" when the window opens or resizes. Only available while AddOnSkins' Skillet skin is on.",
 }
 
@@ -85,9 +85,10 @@ end
 -- Called by a skin file when it has replaced one of ElvUI_AddOnSkins' own skins and that replacement
 -- has actually been applied this session. 'key' is the custom skin's option name (e.g. "AuctioneerFix"),
 -- 'label' is the name shown in the note, 'replaces' the AddOnSkins option it stands in for.
-function CustomSkins:SetOverrideActive(key, label, replaces)
+-- 'forcedNote' (optional): set when the fix runs even though its checkbox is unchecked, with the reason.
+function CustomSkins:SetOverrideActive(key, label, replaces, forcedNote)
 	if type(key) ~= "string" then return end
-	self.activeOverrides[key] = { label = label or key, replaces = replaces }
+	self.activeOverrides[key] = { label = label or key, replaces = replaces, forcedNote = forcedNote }
 end
 
 -- ---------------------------------------------------------------------------
@@ -283,7 +284,10 @@ local function FixStatusText()
 		if db[fix.requires] == false then
 			line = GREY .. "Inactive|r  " .. name .. " needs ElvUI_AddOnSkins' " .. parent .. " skin, which is turned off."
 		else
-			if db[fix.key] == false then
+			local active = CustomSkins.activeOverrides[fix.key]
+			if db[fix.key] == false and active and active.forcedNote then
+				line = GREEN .. "Active|r  " .. name .. " is unchecked, but " .. active.forcedNote .. "."
+			elseif db[fix.key] == false then
 				line = ORANGE .. "Off|r  " .. name .. " is unchecked, so ElvUI_AddOnSkins' original " .. parent .. " skin runs (may show Lua errors)."
 				if not loaded then line = line .. " " .. fix.addonLabel .. " isn't loaded on this character." end
 			elseif CustomSkins.activeOverrides[fix.key] then

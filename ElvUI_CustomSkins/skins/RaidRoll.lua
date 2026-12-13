@@ -17,6 +17,12 @@ if not AS then return end
 --     to empty item slots (and M3 when "3 messages" is off). Hovering or clicking those looks up an item that
 --     doesn't exist. This skin only styles the buttons and leaves their visibility to RR_Loot_Display_Refresh().
 --
+--  3. "raidRoll.lua:98: attempt to index field '?' (a nil value)"  (RaidRollRevised)
+--     RaidRollRevised's Loot Tracker rework removed the four RR_Loot_RaidRollButton_1..4 buttons, and AddOnSkins'
+--     skin calls Show() on them unconditionally. AddOnSkins' original can't run against RaidRollRevised at all, so
+--     when RaidRollRevised is detected this file always uses its own skin, even with "Raid Roll (fix)" unchecked.
+--     The skin also covers RaidRollRevised's new Loot Tracker widgets (roll time box, gear options button).
+--
 -- Also: RaidRoll gives the name "RaidRoll_OptionButton" to the roll frame's options button and to six Loot Tracker
 -- buttons, so that global can point at the Loot Tracker's "Last" button. AddOnSkins' skin could then shrink and move
 -- the wrong button. This skin uses RaidRoll's own RR_Roll_Options variable instead.
@@ -32,13 +38,24 @@ if not AS then return end
 -- On/off: "Raid Roll (fix)" checkbox in the ElvUI_CustomSkins section (option key "RaidRollFix"). It can only be
 -- toggled while AddOnSkins' "RaidRoll" checkbox is on.
 --
--- Tested against: RaidRoll 4.4.15 with RaidRoll_LootTracker, ElvUI 6.09, ElvUI_AddOnSkins 1.06.
+-- Tested against: RaidRoll 4.4.15 and RaidRollRevised, each with RaidRoll_LootTracker, ElvUI 6.09,
+-- ElvUI_AddOnSkins 1.06.
 
 if not AS:IsAddonLODorEnabled("RaidRoll") then return end
 
 local _G = _G
 local select = select
 local hooksecurefunc = hooksecurefunc
+
+-- RaidRollRevised still uses RaidRoll's folder and frame names, but defines
+-- RR_ApplyDarkBackdrop in RaidRoll_OnLoad.lua, which the original 4.4.15 doesn't have.
+local function IsRaidRollRevised()
+	return type(_G.RR_ApplyDarkBackdrop) == "function"
+end
+
+local function HandleButtonIfExists(button)
+	if button then S:HandleButton(button) end
+end
 
 -- Roll window (RaidRoll)
 local function SkinRollFrame()
@@ -140,12 +157,35 @@ local function SkinLootFrame()
 	S:HandleButton(RR_Loot_ButtonLast)
 
 	-- Style only. RR_Loot_Display_Refresh() decides which of these are shown (empty slots and
-	-- disabled M3 stay hidden), so no Show() here: that is what caused the LootTracker errors.
+	-- disabled M3 / "Other" stay hidden), so no Show() here: that is what caused the LootTracker errors.
+	-- RR_Loot_RaidRollButton_1..4 only exist in the original RaidRoll; RaidRollRevised removed them.
 	for i = 1, 4 do
-		S:HandleButton(_G["RR_Loot_Announce_1_Button_"..i])
-		S:HandleButton(_G["RR_Loot_Announce_2_Button_"..i])
-		S:HandleButton(_G["RR_Loot_Announce_3_Button_"..i])
-		S:HandleButton(_G["RR_Loot_RaidRollButton_"..i])
+		HandleButtonIfExists(_G["RR_Loot_Announce_1_Button_"..i])
+		HandleButtonIfExists(_G["RR_Loot_Announce_2_Button_"..i])
+		HandleButtonIfExists(_G["RR_Loot_Announce_3_Button_"..i])
+		HandleButtonIfExists(_G["RR_Loot_RaidRollButton_"..i])
+	end
+
+	-- RaidRollRevised: roll time box next to "Clear Data"
+	local rollTimeBox = _G.RR_Loot_RollTimeBox
+	if rollTimeBox then
+		S:HandleEditBox(rollTimeBox)
+	end
+
+	-- RaidRollRevised: gear icon button that opens the Loot Window options
+	local optionsButton = _G.RR_Loot_OptionsButton
+	if optionsButton and not optionsButton.backdrop and optionsButton.CreateBackdrop then
+		optionsButton:CreateBackdrop("Default")
+		local normal, pushed = optionsButton:GetNormalTexture(), optionsButton:GetPushedTexture()
+		if normal then
+			normal:SetTexCoord(unpack(E.TexCoords))
+			normal:SetInside(optionsButton.backdrop)
+		end
+		if pushed then
+			pushed:SetTexCoord(unpack(E.TexCoords))
+			pushed:SetInside(optionsButton.backdrop)
+		end
+		optionsButton:StyleButton()
 	end
 
 	for i = 1, RR_LOOT_FRAME:GetNumChildren() do
@@ -184,10 +224,14 @@ local function UseFix()
 	local db = E.private and E.private.addOnSkins
 	if not db or not db.RaidRoll then return nil end
 
-	if db.RaidRollFix ~= false then
+	-- AddOnSkins' original errors against RaidRollRevised (raidRoll.lua:98), so the fix is always used there
+	local forced = db.RaidRollFix == false and IsRaidRollRevised()
+
+	if db.RaidRollFix ~= false or forced then
 		-- Show the "replaces AddOnSkins' version" note in the ElvUI_CustomSkins options section
 		if E.CustomSkins and E.CustomSkins.SetOverrideActive then
-			E.CustomSkins:SetOverrideActive("RaidRollFix", "Raid Roll (fix)", "RaidRoll")
+			E.CustomSkins:SetOverrideActive("RaidRollFix", "Raid Roll (fix)", "RaidRoll",
+				forced and "always used with RaidRollRevised (ElvUI_AddOnSkins' original skin errors with it)" or nil)
 		end
 		return true
 	end

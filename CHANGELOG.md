@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Raid Roll fix:** works with RaidRollRevised. Its Loot Tracker no longer has the `RR_Loot_RaidRollButton_1..4` buttons, so ElvUI_AddOnSkins' original skin errored with `raidRoll.lua:98: attempt to index field '?' (a nil value)`. The fix skin now skips buttons that don't exist, skins RaidRollRevised's roll time box and gear options button, and is always used when RaidRollRevised is detected (even with **Raid Roll (fix)** unchecked; the Fix status line says so).
+
 ## 1.3 (2026-12-13)
 
 ### Added
