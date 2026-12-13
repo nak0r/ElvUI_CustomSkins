@@ -96,13 +96,44 @@ local function HideTextures(frame)
 end
 
 -- Border colour
-local MODE = string.lower(tostring(BORDER_MODE))
-if MODE ~= "custom" and MODE ~= "elvui" then MODE = "class" end
+-- ---------------------------------------------------------------------------
+-- ElvUI_CustomSkins settings
+-- ---------------------------------------------------------------------------
+-- The values above are the defaults. ElvUI > AddOn Skins > ElvUI_CustomSkins > "Settings for" can change
+-- them in game (saved per character); the skin reads them when it runs.
+local CS = E.CustomSkins
+if CS and CS.RegisterSettings then
+	CS:RegisterSettings("EnhancedStackSplit", {
+		label = "EnhancedStackSplit", addon = "EnhancedStackSplit",
+		border = { mode = BORDER_MODE, r = BORDER_R, g = BORDER_G, b = BORDER_B },
+		options = {},
+	})
+end
+local function Opt(key, fallback)
+	local v = CS and CS.Get and CS:Get("EnhancedStackSplit", key)
+	if v == nil then return fallback end
+	return v
+end
+
+local function Mode()
+	if CS and CS.GetBorder then return (CS:GetBorder("EnhancedStackSplit")) end
+	local m = string.lower(tostring(BORDER_MODE))
+	if m ~= "custom" and m ~= "elvui" then m = "class" end
+	return m
+end
+
+local function CustomBorderColor()
+	if CS and CS.GetBorder then
+		local _, r, g, b = CS:GetBorder("EnhancedStackSplit")
+		return r, g, b
+	end
+	return BORDER_R, BORDER_G, BORDER_B
+end
 
 local function GetBorderColor()
-	if MODE == "custom" then
-		return BORDER_R, BORDER_G, BORDER_B
-	elseif MODE == "elvui" then
+	if Mode() == "custom" then
+		return CustomBorderColor()
+	elseif Mode() == "elvui" then
 		local c = E.media and E.media.bordercolor
 		if c then return c[1], c[2], c[3] end
 	end
@@ -113,14 +144,14 @@ end
 
 -- In "elvui" mode the skin does not recolour anything: ElvUI's own border colour stays
 local function ColorBorder(frame)
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	if not frame or not frame.SetBackdropBorderColor then return end
 	frame:SetBackdropBorderColor(GetBorderColor())
 end
 
 local function ColorBorderPersistent(frame)
 	-- ElvUI buttons reset their border colour on mouse leave, so re-apply it
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	ColorBorder(frame)
 	frame:HookScript("OnLeave", ColorBorder)
 	frame:HookScript("OnShow", ColorBorder)

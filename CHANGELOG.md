@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.3 (2026-12-13)
+
+### Added
+
+- **Skillet fix** (`skins/Skillet.lua`, checkbox **Skillet (fix)**, needs AddOnSkins' Skillet skin): replaces ElvUI_AddOnSkins' Waterfall-1.0 library skin, which Skillet 1.13 uses for its options window.
+  - Fixes `Libs.lua:795 / 802: attempt to call method 'Point' (a nil value)` (Waterfall's tree view and main pane are wrapper objects with `SetPoint` but no `Point`).
+  - Fixes `Libs.lua:872: attempt to index field 'backdrop' (a nil value)` and the follow-on `attempt to index upvalue 'currentframe'` when opening Skillet's options.
+  - Skins the options window even when Skillet builds it at login before ElvUI has run the skins: objects are skinned when Waterfall shows or reuses them, not only when they are created. Same look as AddOnSkins' skin.
+  - **Collapse all / Expand all** button above the recipe list, laid out as: button, "Hide uncraftable", "Hide trivial".
+  - **Start collapsed** option: every recipe category starts collapsed when a profession is opened or switched.
+  - Border colour for Skillet's options window and its own windows (main window, shopping list, merchant window, info box).
+- **Raid Roll fix** (`skins/RaidRoll.lua`, checkbox **Raid Roll (fix)**, needs AddOnSkins' RaidRoll skin): replaces ElvUI_AddOnSkins' RaidRoll skin. Waits for RaidRoll's frames instead of erroring with `RR_NAME_FRAME` at login, and leaves the Loot Tracker's Announce / Raid Roll buttons on empty slots hidden (no `RaidRoll_LootTracker.lua:1546 / 1560` errors).
+- **Settings for** menu in the ElvUI_CustomSkins section: change skin options in game, saved per character in `E.private.elvuiCustomSkins`.
+  - Shared **border colour** under **All skins** (ElvUI / Class colour / Custom), with a per-skin override for DressMe, EnhancedStackSplit, Mail Outbox, MarketWatcher, RaidBuffStatus and Skillet.
+  - Per-skin options: Auctioneer progress bar offset; DressMe selected border colour / thickness and highlight strength; Mail Outbox window background, column title and row hover colours; MarketWatcher hide price graph and checkbox tick colours; RaidBuffStatus window scales and opacities (applied live, shared with the dashboard sliders); Skillet start collapsed.
+  - **Reset** button per skin. Only skins whose addon is installed are listed.
+  - The constants at the top of each skin file are still the defaults.
+- **Fix status** lines under the checkboxes: one line per fix skin (Active / Waiting / Off / Inactive, with the reason). Replaces the 1.1 override note, which only listed active fixes.
+- `core.lua`: `CustomSkins:RegisterSettings`, `Get`, `Set`, `GetBorder` and `SetLiveHandler` for skins to describe and read their settings.
+
+### Changed
+
+- **RaidBuffStatus:** default dashboard scale is now `1.0` (was `1.3`).
+- Skins read their border colour and options when they skin instead of when the file loads, so menu changes apply after a reload.
+
 ## 1.2 (2026-12-12)
 
 ### Added

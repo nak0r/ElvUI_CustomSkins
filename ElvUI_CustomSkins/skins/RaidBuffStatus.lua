@@ -18,7 +18,7 @@ RaidBuffStatus_SkinLoaded = true -- debug flag: file was loaded
 -- Window scale (1 = original size). Icons, buttons and bars scale with their window.
 -- (DASHBOARD_SCALE is only the starting value; the slider's saved value wins once used)
 -- ---------------------------------------------------------------------------
-local DASHBOARD_SCALE = 1.3  -- the main RBS dashboard
+local DASHBOARD_SCALE = 1.0  -- the main RBS dashboard
 local TALENTS_SCALE   = 1.0  -- talent specialisations window
 local OPTIONS_SCALE   = 1.0  -- buff options window
 
@@ -53,31 +53,97 @@ local TITLE_FONT_SIZE = 10
 -- ---------------------------------------------------------------------------
 -- Helpers
 -- ---------------------------------------------------------------------------
-local MODE = string.lower(tostring(BORDER_MODE))
-if MODE ~= "class" and MODE ~= "elvui" then MODE = "custom" end
+-- ---------------------------------------------------------------------------
+-- ElvUI_CustomSkins settings
+-- ---------------------------------------------------------------------------
+-- The values above are the defaults. ElvUI > AddOn Skins > ElvUI_CustomSkins > "Settings for" can change
+-- them in game (saved per character); the skin reads them when it runs.
+local CS = E.CustomSkins
+-- The dashboard's scale and opacity are the same values as the small sliders under the dashboard
+-- (saved in the RBS profile), so the menu and those sliders always agree.
+local function RBSProfile()
+	local rbs = _G.RaidBuffStatus
+	return rbs and rbs.db and rbs.db.profile
+end
+local function SharedOption(profileKey, optKey)
+	return function()
+		local p = RBSProfile()
+		if p and type(p[profileKey]) == "number" then return p[profileKey] end
+	end, function(v)
+		local p = RBSProfile()
+		if p then p[profileKey] = v end
+		CS:Set("RaidBuffStatus", optKey, v)
+	end
+end
+local fadeAlpha = function() return (E.media and E.media.backdropfadecolor and E.media.backdropfadecolor[4]) or 0.8 end
+if CS and CS.RegisterSettings then
+	local dsGet, dsSet = SharedOption("skinScale", "dashboardScale")
+	local daGet, daSet = SharedOption("skinAlpha", "dashboardAlpha")
+	CS:RegisterSettings("RaidBuffStatus", {
+		label = "RaidBuffStatus", addon = "RaidBuffStatus",
+		border = { mode = BORDER_MODE, r = BORDER_R, g = BORDER_G, b = BORDER_B },
+		options = {
+			{ key = "dashboardScale", type = "range", name = "Dashboard scale", min = 0.6, max = 2, step = 0.05, live = true,
+				desc = "Size of the main RBS dashboard. Same setting as the Scale slider under the dashboard.",
+				default = DASHBOARD_SCALE, get = dsGet, set = dsSet },
+			{ key = "talentsScale", type = "range", name = "Talents window scale", min = 0.6, max = 2, step = 0.05, live = true,
+				default = TALENTS_SCALE },
+			{ key = "optionsScale", type = "range", name = "Options window scale", min = 0.6, max = 2, step = 0.05, live = true,
+				default = OPTIONS_SCALE },
+			{ key = "dashboardAlpha", type = "range", name = "Dashboard opacity", min = 0, max = 1, step = 0.05, isPercent = true, live = true,
+				desc = "Background opacity of the dashboard. Same setting as the Opacity slider under the dashboard.",
+				default = DASHBOARD_ALPHA, displayDefault = fadeAlpha, get = daGet, set = daSet },
+			{ key = "talentsAlpha", type = "range", name = "Talents window opacity", min = 0, max = 1, step = 0.05, isPercent = true, live = true,
+				default = TALENTS_ALPHA, displayDefault = fadeAlpha },
+			{ key = "optionsAlpha", type = "range", name = "Options window opacity", min = 0, max = 1, step = 0.05, isPercent = true, live = true,
+				desc = "Until you move it: ElvUI's default transparency.",
+				default = OPTIONS_ALPHA, displayDefault = fadeAlpha },
+		},
+	})
+end
+local function Opt(key, fallback)
+	local v = CS and CS.Get and CS:Get("RaidBuffStatus", key)
+	if v == nil then return fallback end
+	return v
+end
 
--- The colour for borders and for the thin accents the skin draws itself (divider lines, fallback arrows)
-local function GetBorderColor()
-	if MODE == "class" then
-		local c = RAID_CLASS_COLORS[E.myclass or select(2, UnitClass("player"))]
-		if c then return c.r, c.g, c.b end
-	elseif MODE == "elvui" then
-		local c = E.media and E.media.bordercolor
-		if c then return c[1], c[2], c[3] end
+local function Mode()
+	if CS and CS.GetBorder then return (CS:GetBorder("RaidBuffStatus")) end
+	local m = string.lower(tostring(BORDER_MODE))
+	if m ~= "class" and m ~= "elvui" then m = "custom" end
+	return m
+end
+
+local function CustomBorderColor()
+	if CS and CS.GetBorder then
+		local _, r, g, b = CS:GetBorder("RaidBuffStatus")
+		return r, g, b
 	end
 	return BORDER_R, BORDER_G, BORDER_B
 end
 
+-- The colour for borders and for the thin accents the skin draws itself (divider lines, fallback arrows)
+local function GetBorderColor()
+	if Mode() == "class" then
+		local c = RAID_CLASS_COLORS[E.myclass or select(2, UnitClass("player"))]
+		if c then return c.r, c.g, c.b end
+	elseif Mode() == "elvui" then
+		local c = E.media and E.media.bordercolor
+		if c then return c[1], c[2], c[3] end
+	end
+	return CustomBorderColor()
+end
+
 -- In "elvui" mode the skin does not recolour anything: ElvUI's own border colour stays
 local function ColorBorder(frame)
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	if not frame or not frame.SetBackdropBorderColor then return end
 	frame:SetBackdropBorderColor(GetBorderColor())
 end
 
 local function ColorBorderPersistent(frame)
 	-- ElvUI buttons reset their border colour on mouse leave, so re-apply it
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	ColorBorder(frame)
 	frame:HookScript("OnLeave", ColorBorder)
 	frame:HookScript("OnShow", ColorBorder)
@@ -176,7 +242,7 @@ local function Skin()
 	-- the addon applies its own colour options to the windows (SetFrameColours);
 	-- put the ElvUI colours back whenever it does
 	-- background opacity per window (same order as the "frames" table above)
-	local alphas = { DASHBOARD_ALPHA, TALENTS_ALPHA, OPTIONS_ALPHA }
+	local alphas = { Opt("dashboardAlpha", DASHBOARD_ALPHA), Opt("talentsAlpha", TALENTS_ALPHA), Opt("optionsAlpha", OPTIONS_ALPHA) }
 
 	local function ReapplyColors()
 		local c = E.media and E.media.backdropfadecolor or { 0.06, 0.06, 0.06, 0.8 }
@@ -267,9 +333,9 @@ local function Skin()
 	end
 
 	-- Window scale
-	RBS.frame:SetScale(DASHBOARD_SCALE)
-	RBS.talentframe:SetScale(TALENTS_SCALE)
-	RBS.optionsframe:SetScale(OPTIONS_SCALE)
+	RBS.frame:SetScale(Opt("dashboardScale", DASHBOARD_SCALE))
+	RBS.talentframe:SetScale(Opt("talentsScale", TALENTS_SCALE))
+	RBS.optionsframe:SetScale(Opt("optionsScale", OPTIONS_SCALE))
 
 	-- The addon saves/loads the dashboard position in a way that drifts once the frame is
 	-- scaled (it mixes the frame's own units with UIParent units). These replacements store
@@ -416,6 +482,40 @@ local function Skin()
 		sSlider:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -10, -22)
 		aSlider:SetPoint("TOPLEFT", bar, "TOPLEFT", 10, -54)
 		aSlider:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -10, -54)
+	end
+
+	-- Live updates from ElvUI_CustomSkins' "Settings for > RaidBuffStatus" (no reload needed)
+	if CS and CS.SetLiveHandler then
+		local alphaIndex = { dashboardAlpha = 1, talentsAlpha = 2, optionsAlpha = 3 }
+		CS:SetLiveHandler("RaidBuffStatus", function(key, v)
+			if key == "dashboardScale" then
+				if prof and type(prof.skinScale) == "number" then v = prof.skinScale end
+				v = v or DASHBOARD_SCALE
+				RBS:SaveFramePosition()
+				RBS.frame:SetScale(v)
+				RBS:LoadFramePosition()
+				RBS:SaveFramePosition()
+				local slider = _G.RBSSkinScaleSlider
+				if slider and math.abs(slider:GetValue() - v) > 0.001 then slider:SetValue(v) end
+			elseif key == "talentsScale" then
+				RBS.talentframe:SetScale(v or TALENTS_SCALE)
+			elseif key == "optionsScale" then
+				RBS.optionsframe:SetScale(v or OPTIONS_SCALE)
+			elseif alphaIndex[key] then
+				local i = alphaIndex[key]
+				if i == 1 and prof and type(prof.skinAlpha) == "number" then v = prof.skinAlpha end
+				alphas[i] = v
+				ReapplyColors()
+				local slider = _G.RBSSkinAlphaSlider
+				if i == 1 and slider then
+					local shown = (type(v) == "number") and v or (E.media.backdropfadecolor and E.media.backdropfadecolor[4]) or 0.8
+					if math.abs(slider:GetValue() - shown) > 0.001 then slider:SetValue(shown) end
+				end
+			else
+				return false
+			end
+			return true
+		end)
 	end
 
 	-- ------------------------------------------------------------------

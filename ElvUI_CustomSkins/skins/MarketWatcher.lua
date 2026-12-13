@@ -35,31 +35,69 @@ end
 -- ---------------------------------------------------------------------------
 -- Border colour helpers
 -- ---------------------------------------------------------------------------
-local MODE = string.lower(tostring(BORDER_MODE))
-if MODE ~= "class" and MODE ~= "elvui" then MODE = "custom" end
+-- ---------------------------------------------------------------------------
+-- ElvUI_CustomSkins settings
+-- ---------------------------------------------------------------------------
+-- The values above are the defaults. ElvUI > AddOn Skins > ElvUI_CustomSkins > "Settings for" can change
+-- them in game (saved per character); the skin reads them when it runs.
+local CS = E.CustomSkins
+if CS and CS.RegisterSettings then
+	CS:RegisterSettings("MarketWatcher", {
+		label = "MarketWatcher", addon = "MarketWatcher",
+		border = { mode = BORDER_MODE, r = BORDER_R, g = BORDER_G, b = BORDER_B },
+		options = {
+			{ key = "hidePriceGraph", type = "toggle", name = "Hide price graph",
+				desc = "Hides the price history graph above the scan tooltip instead of skinning it.", default = HIDE_PRICE_GRAPH },
+			{ key = "checkboxFill", type = "color", name = "Checkbox tick",
+				desc = "Colour that fills a checked check box.", default = CHECKBOX_FILL },
+			{ key = "checkboxFillDisabled", type = "color", name = "Disabled checkbox tick",
+				desc = "Colour that fills a checked check box that is greyed out.", default = CHECKBOX_FILL_DISABLED },
+		},
+	})
+end
+local function Opt(key, fallback)
+	local v = CS and CS.Get and CS:Get("MarketWatcher", key)
+	if v == nil then return fallback end
+	return v
+end
 
--- The colour for borders and for the thin lines the skin draws itself
-local function GetBorderColor()
-	if MODE == "class" then
-		local c = RAID_CLASS_COLORS[E.myclass or select(2, UnitClass("player"))]
-		if c then return c.r, c.g, c.b end
-	elseif MODE == "elvui" then
-		local c = E.media and E.media.bordercolor
-		if c then return c[1], c[2], c[3] end
+local function Mode()
+	if CS and CS.GetBorder then return (CS:GetBorder("MarketWatcher")) end
+	local m = string.lower(tostring(BORDER_MODE))
+	if m ~= "class" and m ~= "elvui" then m = "custom" end
+	return m
+end
+
+local function CustomBorderColor()
+	if CS and CS.GetBorder then
+		local _, r, g, b = CS:GetBorder("MarketWatcher")
+		return r, g, b
 	end
 	return BORDER_R, BORDER_G, BORDER_B
 end
 
+-- The colour for borders and for the thin lines the skin draws itself
+local function GetBorderColor()
+	if Mode() == "class" then
+		local c = RAID_CLASS_COLORS[E.myclass or select(2, UnitClass("player"))]
+		if c then return c.r, c.g, c.b end
+	elseif Mode() == "elvui" then
+		local c = E.media and E.media.bordercolor
+		if c then return c[1], c[2], c[3] end
+	end
+	return CustomBorderColor()
+end
+
 -- In "elvui" mode the skin does not recolour anything: ElvUI's own border colour stays
 local function ColorBorder(frame)
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	if not frame or not frame.SetBackdropBorderColor then return end
 	frame:SetBackdropBorderColor(GetBorderColor())
 end
 
 -- ElvUI buttons reset their border colour on mouse leave, so re-apply it
 local function ColorBorderPersistent(frame)
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	if not frame or not frame.SetBackdropBorderColor then return end
 	ColorBorder(frame)
 	if not frame.mwBorderHooked then
@@ -158,8 +196,8 @@ function StyleCheckBoxBorder(chk)
 		tex:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset + 2, -(inset + 2))
 		tex:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -(inset + 2), inset + 2)
 	end
-	FillTexture(chk:GetCheckedTexture(), CHECKBOX_FILL)
-	FillTexture(chk.GetDisabledCheckedTexture and chk:GetDisabledCheckedTexture(), CHECKBOX_FILL_DISABLED)
+	FillTexture(chk:GetCheckedTexture(), Opt("checkboxFill", CHECKBOX_FILL))
+	FillTexture(chk.GetDisabledCheckedTexture and chk:GetDisabledCheckedTexture(), Opt("checkboxFillDisabled", CHECKBOX_FILL_DISABLED))
 end
 
 -- The Filters window's check boxes are created by the addon the first time the window is used
@@ -801,7 +839,7 @@ local function SkinGraphBackdrop(f)
 	if mwGraphSkinned[f] then return end
 	mwGraphSkinned[f] = true
 
-	if HIDE_PRICE_GRAPH then
+	if Opt("hidePriceGraph", HIDE_PRICE_GRAPH) then
 		-- turn the graph off: hide it now and every time the addon shows it again
 		f:Hide()
 		f:HookScript("OnShow", function(self) self:Hide() end)
@@ -871,7 +909,7 @@ local function SkinGraphFrames(btn)
 			local bd = f.GetBackdrop and f:GetBackdrop()
 			if bd and bd.edgeFile and bd.edgeFile:find("UI%-Tooltip%-Border") and IsTiedToTooltip(f, btn) then
 				SkinGraphBackdrop(f)
-			elseif HIDE_PRICE_GRAPH and LooksLikeGraph(f) and (IsTiedToTooltip(f, btn) or InsideMarketWatcher(f)) then
+			elseif Opt("hidePriceGraph", HIDE_PRICE_GRAPH) and LooksLikeGraph(f) and (IsTiedToTooltip(f, btn) or InsideMarketWatcher(f)) then
 				HideForGood(f)
 			end
 		end

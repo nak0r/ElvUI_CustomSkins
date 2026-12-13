@@ -33,31 +33,75 @@ local SUBCLASS_MENU_DOWN = 9                      -- moves the item type dropdow
 -- ---------------------------------------------------------------------------
 -- Helpers
 -- ---------------------------------------------------------------------------
-local MODE = string.lower(tostring(BORDER_MODE))
-if MODE ~= "class" and MODE ~= "elvui" then MODE = "custom" end
+-- ---------------------------------------------------------------------------
+-- ElvUI_CustomSkins settings
+-- ---------------------------------------------------------------------------
+-- The values above are the defaults. ElvUI > AddOn Skins > ElvUI_CustomSkins > "Settings for" can change
+-- them in game (saved per character); the skin reads them when it runs.
+local CS = E.CustomSkins
+if CS and CS.RegisterSettings then
+	CS:RegisterSettings("DressMe", {
+		label = "DressMe", addon = "DressMe",
+		border = { mode = BORDER_MODE, r = BORDER_R, g = BORDER_G, b = BORDER_B },
+		options = {
+			{ key = "selectedColor", type = "color", name = "Selected slot border",
+				desc = "Border colour of the selected equipment slot.", default = { SELECTED_R, SELECTED_G, SELECTED_B } },
+			{ key = "selectedThickness", type = "range", name = "Selected border thickness", min = 1, max = 6, step = 1,
+				desc = "Thickness of the selected slot's border, in pixels.", default = SELECTED_THICKNESS },
+			{ key = "highlightAlpha", type = "range", name = "Hover highlight strength", min = 0, max = 0.5, step = 0.01, isPercent = true,
+				desc = "Strength of the white hover/selected overlay on slots (ElvUI's own is 30%).", default = HIGHLIGHT_ALPHA },
+		},
+	})
+end
+local function Opt(key, fallback)
+	local v = CS and CS.Get and CS:Get("DressMe", key)
+	if v == nil then return fallback end
+	return v
+end
 
--- The colour for borders and for the thin lines the skin draws itself
-local function GetBorderColor()
-	if MODE == "class" then
-		local c = RAID_CLASS_COLORS[E.myclass or select(2, UnitClass("player"))]
-		if c then return c.r, c.g, c.b end
-	elseif MODE == "elvui" then
-		local c = E.media and E.media.bordercolor
-		if c then return c[1], c[2], c[3] end
+local function SelectedColor()
+	local c = Opt("selectedColor")
+	if type(c) == "table" then return c[1], c[2], c[3] end
+	return SELECTED_R, SELECTED_G, SELECTED_B
+end
+
+local function Mode()
+	if CS and CS.GetBorder then return (CS:GetBorder("DressMe")) end
+	local m = string.lower(tostring(BORDER_MODE))
+	if m ~= "class" and m ~= "elvui" then m = "custom" end
+	return m
+end
+
+local function CustomBorderColor()
+	if CS and CS.GetBorder then
+		local _, r, g, b = CS:GetBorder("DressMe")
+		return r, g, b
 	end
 	return BORDER_R, BORDER_G, BORDER_B
 end
 
+-- The colour for borders and for the thin lines the skin draws itself
+local function GetBorderColor()
+	if Mode() == "class" then
+		local c = RAID_CLASS_COLORS[E.myclass or select(2, UnitClass("player"))]
+		if c then return c.r, c.g, c.b end
+	elseif Mode() == "elvui" then
+		local c = E.media and E.media.bordercolor
+		if c then return c[1], c[2], c[3] end
+	end
+	return CustomBorderColor()
+end
+
 -- In "elvui" mode the skin does not recolour anything: ElvUI's own border colour stays
 local function ColorBorder(frame)
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	if not frame or not frame.SetBackdropBorderColor then return end
 	frame:SetBackdropBorderColor(GetBorderColor())
 end
 
 local function ColorBorderPersistent(frame)
 	-- ElvUI buttons reset their border colour on mouse leave, so re-apply it
-	if MODE == "elvui" then return end
+	if Mode() == "elvui" then return end
 	ColorBorder(frame)
 	frame:HookScript("OnLeave", ColorBorder)
 	frame:HookScript("OnShow", ColorBorder)
@@ -207,7 +251,7 @@ local function SkinItemButton(btn, hideAddonIcon)
 	-- ElvUI's white overlay washes the icon out when a slot is selected (the addon "locks" the
 	-- highlight on the selected slot). Make it very faint and show the selection with the border instead.
 	local hl = btn:GetHighlightTexture()
-	if hl then hl:SetTexture(1, 1, 1, HIGHLIGHT_ALPHA) end
+	if hl then hl:SetTexture(1, 1, 1, Opt("highlightAlpha", HIGHLIGHT_ALPHA)) end
 
 	-- selection marker: a thick coloured border in its own frame above the icon, shown while the
 	-- highlight is locked and hidden otherwise
@@ -216,9 +260,9 @@ local function SkinItemButton(btn, hideAddonIcon)
 	sel:SetAllPoints(btn)
 	sel:SetBackdrop({
 		edgeFile = E.media.blankTex,
-		edgeSize = SELECTED_THICKNESS * (E.mult or 1),
+		edgeSize = Opt("selectedThickness", SELECTED_THICKNESS) * (E.mult or 1),
 	})
-	sel:SetBackdropBorderColor(SELECTED_R, SELECTED_G, SELECTED_B)
+	sel:SetBackdropBorderColor(SelectedColor())
 	sel:Hide()
 	btn.dmSelected = sel
 	hooksecurefunc(btn, "LockHighlight", function() sel:Show() end)
@@ -388,9 +432,9 @@ local function Skin()
 			sel:SetAllPoints(tile)
 			sel:SetBackdrop({
 				edgeFile = E.media.blankTex,
-				edgeSize = SELECTED_THICKNESS * (E.mult or 1),
+				edgeSize = Opt("selectedThickness", SELECTED_THICKNESS) * (E.mult or 1),
 			})
-			sel:SetBackdropBorderColor(SELECTED_R, SELECTED_G, SELECTED_B)
+			sel:SetBackdropBorderColor(SelectedColor())
 			sel:Hide()
 			tile.dmSelected = sel
 
@@ -403,7 +447,7 @@ local function Skin()
 					r, g, b = GetBorderColor()
 				else
 					sel:Show()
-					r, g, b = SELECTED_R, SELECTED_G, SELECTED_B
+					r, g, b = SelectedColor()
 				end
 				origSetBorder(self, r, g, b, a)
 			end
