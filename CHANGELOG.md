@@ -13,7 +13,7 @@
   - Border colour for Skillet's options window and its own windows (main window, shopping list, merchant window, info box).
 - **Raid Roll fix** (`skins/RaidRoll.lua`, checkbox **Raid Roll (fix)**, needs AddOnSkins' RaidRoll skin): replaces ElvUI_AddOnSkins' RaidRoll skin. Waits for RaidRoll's frames instead of erroring with `RR_NAME_FRAME` at login, and leaves the Loot Tracker's Announce / Raid Roll buttons on empty slots hidden (no `RaidRoll_LootTracker.lua:1546 / 1560` errors).
 - **Settings for** menu in the ElvUI_CustomSkins section: change skin options in game, saved per character in `E.private.elvuiCustomSkins`.
-  - Shared **border colour** under **All skins** (ElvUI / Class colour / Custom), with a per-skin override for DressMe, EnhancedStackSplit, Mail Outbox, MarketWatcher, RaidBuffStatus and Skillet.
+  - Shared **border colour** under **All CustomSkins** (ElvUI / Class colour / Custom), with a per-skin override for DressMe, EnhancedStackSplit, Mail Outbox, MarketWatcher, RaidBuffStatus and Skillet.
   - Per-skin options: Auctioneer progress bar offset; DressMe selected border colour / thickness and highlight strength; Mail Outbox window background, column title and row hover colours; MarketWatcher hide price graph and checkbox tick colours; RaidBuffStatus window scales and opacities (applied live, shared with the dashboard sliders); Skillet start collapsed.
   - **Reset** button per skin. Only skins whose addon is installed are listed.
   - The constants at the top of each skin file are still the defaults.

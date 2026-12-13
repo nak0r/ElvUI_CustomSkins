@@ -97,13 +97,13 @@ end
 -- CustomSkins:Get(key, optionKey) / CustomSkins:GetBorder(key) when they skin. Each option's default is the
 -- skin file's own constant, so the settings at the top of each skin file are still the fallback.
 -- Saved per character in ElvUI's private settings (same place as the skin checkboxes):
---   E.private.elvuiCustomSkins.border = { mode = "elvui"|"class"|"custom", color = { r, g, b } }   (All skins)
+--   E.private.elvuiCustomSkins.border = { mode = "elvui"|"class"|"custom", color = { r, g, b } }   (All CustomSkins)
 --   E.private.elvuiCustomSkins.skins[key] = { borderMode = "inherit"|..., borderColor = {...}, <option> = value }
 CustomSkins.settingsDefs = CustomSkins.settingsDefs or {}
 CustomSkins.liveHandlers = CustomSkins.liveHandlers or {}
 CustomSkins.selectedSettings = CustomSkins.selectedSettings or "ALL"
 
-local SHARED_BORDER_COLOR = { 0.7, 0.7, 0.7 } -- "All skins" custom colour until one is picked
+local SHARED_BORDER_COLOR = { 0.7, 0.7, 0.7 } -- "All CustomSkins" custom colour until one is picked
 local ALL = "ALL"
 
 local function NormalizeMode(mode)
@@ -154,7 +154,7 @@ function CustomSkins:RegisterSettings(key, def)
 	end
 	if def.border then
 		local m = string.lower(tostring(def.border.mode or "elvui"))
-		-- A skin file still on the stock "elvui" follows "All skins"; one edited to another mode keeps it
+		-- A skin file still on the stock "elvui" follows "All CustomSkins"; one edited to another mode keeps it
 		def.border.defaultMode = (m == "elvui") and "inherit" or NormalizeMode(m)
 		def.border.color = { def.border.r or 0.7, def.border.g or 0.7, def.border.b or 0.7 }
 	end
@@ -300,7 +300,7 @@ local function FixStatusText()
 end
 
 local BORDER_VALUES_ALL = { elvui = "ElvUI", class = "Class colour", custom = "Custom" }
-local BORDER_VALUES_SKIN = { inherit = "Same as all skins", elvui = "ElvUI", class = "Class colour", custom = "Custom" }
+local BORDER_VALUES_SKIN = { inherit = "Same as All CustomSkins", elvui = "ElvUI", class = "Class colour", custom = "Custom" }
 
 -- Adds the "Settings for" area and the "Fix status" lines after the checkboxes
 local function AddSettingsAndStatus(targetArgs, order)
@@ -325,9 +325,9 @@ local function AddSettingsAndStatus(targetArgs, order)
 	Add("For", {
 		type = "select",
 		name = "Settings for",
-		desc = "Pick \"All skins\" to set the border colour every skin follows, or one skin to change its own settings.",
+		desc = "Pick \"All CustomSkins\" to set the border colour every skin follows, or one skin to change its own settings.",
 		values = function()
-			local list = { [ALL] = "All skins" }
+			local list = { [ALL] = "All CustomSkins" }
 			for key, def in pairs(CustomSkins.settingsDefs) do
 				if IsListed(def) then list[key] = def.label end
 			end
@@ -337,7 +337,7 @@ local function AddSettingsAndStatus(targetArgs, order)
 		set = function(_, value) CustomSkins.selectedSettings = value end,
 	})
 
-	-- Border colour (All skins, or the picked skin when it has a border setting)
+	-- Border colour (All CustomSkins, or the picked skin when it has a border setting)
 	local function CurrentBorderMode()
 		local sel = Selected()
 		local db = GetSettingsDB()
@@ -455,7 +455,7 @@ local function AddSettingsAndStatus(targetArgs, order)
 	Add("ResetAll", {
 		type = "execute",
 		name = "Reset shared border",
-		desc = "Puts the \"All skins\" border colour back to ElvUI.",
+		desc = "Puts the \"All CustomSkins\" border colour back to ElvUI.",
 		hidden = function() return Selected() ~= ALL end,
 		func = function()
 			local db = GetSettingsDB()
